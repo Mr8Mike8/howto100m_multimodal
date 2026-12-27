@@ -1,0 +1,9 @@
+.venv/
+data/videos/
+data/captions_sample.parquet
+data/frames/
+__pycache__/
+*.pyc
+.idea/
+*.part
+*.m4a
