@@ -4,13 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="47f43d03-8c79-4224-a6d0-b24fbf442bee" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/clean_subset.py" beforeDir="false" afterPath="$PROJECT_DIR$/clean_subset.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/extract_image_features.py" beforeDir="false" afterPath="$PROJECT_DIR$/extract_image_features.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/extract_text_features.py" beforeDir="false" afterPath="$PROJECT_DIR$/extract_text_features.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/train_classifier.py" beforeDir="false" afterPath="$PROJECT_DIR$/train_classifier.py" afterDir="false" />
-    </list>
+    <list default="true" id="47f43d03-8c79-4224-a6d0-b24fbf442bee" name="Changes" comment="" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />

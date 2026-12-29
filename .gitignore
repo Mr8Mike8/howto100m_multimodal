@@ -2,6 +2,7 @@
 data/videos/
 data/captions_sample.parquet
 data/frames/
+data/subset_clips_whisper.csv
 __pycache__/
 *.pyc
 .idea/
