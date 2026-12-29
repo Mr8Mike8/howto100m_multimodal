@@ -68,7 +68,8 @@ def train_and_eval(X, y, name, epochs=25, batch_size=32, lr=1e-4, seed=42):
         X, y, test_size=0.2, random_state=seed, stratify=y
     )
 
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    assert torch.cuda.is_available(), "CUDA недоступна!"
+    device = "cuda"
     model = MLPClassifier(X.shape[1], len(le.classes_)).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr)
     criterion = nn.CrossEntropyLoss()

@@ -1,5 +1,5 @@
 """
-Извлечение текстовых признаков (BERT [CLS]) для каждого клипа.
+Извлечение текстовых признаков (ModernBERT-embed-base, 768-dim) на GPU.
 Результат: features/text_embeddings.npy, features/text_indices.npy
 """
 
@@ -7,49 +7,43 @@ import os
 import numpy as np
 import pandas as pd
 import torch
-from transformers import BertTokenizer, BertModel
-from tqdm import tqdm
+from sentence_transformers import SentenceTransformer
 
 IN_PATH = "data/subset_clips_clean.csv"
 FRAMES_DIR = "data/frames"
 OUT_DIR = "features"
 os.makedirs(OUT_DIR, exist_ok=True)
 
-device = "cuda" if torch.cuda.is_available() else "cpu"
-print(f"Устройство: {device}")
+assert torch.cuda.is_available(), "CUDA недоступна! Проверь установку PyTorch с CUDA."
+device = "cuda"
+print(f"Устройство: {torch.cuda.get_device_name(0)}")
 
-tokenizer = BertTokenizer.from_pretrained("bert-base-uncased")
-model = BertModel.from_pretrained("bert-base-uncased").to(device)
-model.eval()
+MODEL_NAME = "nomic-ai/modernbert-embed-base"
+print(f"Загружаем модель: {MODEL_NAME}...")
+model = SentenceTransformer(MODEL_NAME, device=device, trust_remote_code=True)
 
 df = pd.read_csv(IN_PATH)
 
-# Оставляем только те клипы, для которых есть кадры (чтобы индексы совпадали)
+# Только те клипы, для которых уже есть кадры (совпадает с image_indices.npy)
 valid_indices = [
     idx for idx in range(len(df))
     if os.path.exists(os.path.join(FRAMES_DIR, f"clip_{idx}.npy"))
 ]
 print(f"Валидных клипов: {len(valid_indices)}")
 
-texts = df.loc[valid_indices, "text"].astype(str).tolist()
+texts = df.loc[valid_indices, "text"].fillna("").astype(str).tolist()
 
-embeddings = []
-batch_size = 32
+embeddings = model.encode(
+    texts,
+    batch_size=32,
+    show_progress_bar=True,
+    normalize_embeddings=True,
+    convert_to_numpy=True,
+)
 
-with torch.no_grad():
-    for i in tqdm(range(0, len(texts), batch_size), desc="BERT"):
-        batch = texts[i:i + batch_size]
-        inputs = tokenizer(
-            batch, truncation=True, padding=True, max_length=128,
-            return_tensors="pt"
-        ).to(device)
-        outputs = model(**inputs)
-        cls = outputs.last_hidden_state[:, 0, :].cpu().numpy()
-        embeddings.append(cls)
-
-embeddings = np.vstack(embeddings)
+embeddings = embeddings.astype(np.float32)
 print(f"Форма текстовых признаков: {embeddings.shape}")
 
 np.save(os.path.join(OUT_DIR, "text_embeddings.npy"), embeddings)
-np.save(os.path.join(OUT_DIR, "text_indices.npy"), np.array(valid_indices))
+np.save(os.path.join(OUT_DIR, "text_indices.npy"), np.array(valid_indices, dtype=np.int64))
 print("Сохранено.")

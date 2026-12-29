@@ -1,5 +1,5 @@
 """
-Извлечение визуальных признаков (CLIP ViT-B/32) для каждого клипа.
+Извлечение визуальных признаков (CLIP ViT-B/32) на GPU.
 Усреднение по 8 кадрам.
 Результат: features/image_embeddings.npy, features/image_indices.npy
 """
@@ -15,8 +15,9 @@ FRAMES_DIR = "data/frames"
 OUT_DIR = "features"
 os.makedirs(OUT_DIR, exist_ok=True)
 
-device = "cuda" if torch.cuda.is_available() else "cpu"
-print(f"Устройство: {device}")
+assert torch.cuda.is_available(), "CUDA недоступна! Проверь установку PyTorch с CUDA."
+device = "cuda"
+print(f"Устройство: {torch.cuda.get_device_name(0)}")
 
 model, _, preprocess = open_clip.create_model_and_transforms(
     "ViT-B-32", pretrained="laion2b_s34b_b79k"
@@ -31,22 +32,19 @@ valid_indices = sorted([
 print(f"Клипов с кадрами: {len(valid_indices)}")
 
 embeddings = []
-batch_size = 64
-
 with torch.no_grad():
     for idx in tqdm(valid_indices, desc="CLIP"):
         frames = np.load(os.path.join(FRAMES_DIR, f"clip_{idx}.npy"))
-        # frames: (8, 224, 224, 3), uint8
         imgs = [preprocess(Image.fromarray(f)) for f in frames]
-        batch = torch.stack(imgs).to(device)  # (8, 3, 224, 224)
-        feats = model.encode_image(batch)     # (8, 512)
+        batch = torch.stack(imgs).to(device)
+        feats = model.encode_image(batch)
         feats = feats / feats.norm(dim=-1, keepdim=True)
         mean_feat = feats.mean(dim=0).cpu().numpy()
         embeddings.append(mean_feat)
 
-embeddings = np.array(embeddings)
+embeddings = np.array(embeddings, dtype=np.float32)
 print(f"Форма визуальных признаков: {embeddings.shape}")
 
 np.save(os.path.join(OUT_DIR, "image_embeddings.npy"), embeddings)
-np.save(os.path.join(OUT_DIR, "image_indices.npy"), np.array(valid_indices))
+np.save(os.path.join(OUT_DIR, "image_indices.npy"), np.array(valid_indices, dtype=np.int64))
 print("Сохранено.")
